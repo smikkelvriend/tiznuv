@@ -98,25 +98,46 @@
         resolve(null);
         return;
       }
-      var req = global.indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = function (event) {
-        var db = event.target.result;
-        if (!db.objectStoreNames.contains('kv')) {
-          db.createObjectStore('kv', { keyPath: 'key' });
-        }
-        if (!db.objectStoreNames.contains('progress')) {
-          db.createObjectStore('progress', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains('cache')) {
-          db.createObjectStore('cache', { keyPath: 'key' });
+      var settled = false;
+      var finish = function (val) {
+        if (!settled) {
+          settled = true;
+          resolve(val);
         }
       };
-      req.onsuccess = function (event) {
-        resolve(event.target.result);
-      };
-      req.onerror = function () {
-        resolve(null);
-      };
+      var timer = setTimeout(function () { finish(null); }, 1000);
+      try {
+        var req = global.indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = function (event) {
+          try {
+            var db = event.target.result;
+            if (!db.objectStoreNames.contains('kv')) {
+              db.createObjectStore('kv', { keyPath: 'key' });
+            }
+            if (!db.objectStoreNames.contains('progress')) {
+              db.createObjectStore('progress', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('cache')) {
+              db.createObjectStore('cache', { keyPath: 'key' });
+            }
+          } catch (err) { /* negeer */ }
+        };
+        req.onsuccess = function (event) {
+          clearTimeout(timer);
+          finish(event.target.result);
+        };
+        req.onerror = function () {
+          clearTimeout(timer);
+          finish(null);
+        };
+        req.onblocked = function () {
+          clearTimeout(timer);
+          finish(null);
+        };
+      } catch (e) {
+        clearTimeout(timer);
+        finish(null);
+      }
     });
     return dbPromise;
   }
@@ -125,32 +146,38 @@
     return openDB().then(function (db) {
       if (!db) return lsGet('idb_' + storeName + '_' + key, null);
       return new Promise(function (resolve) {
-        var tx = db.transaction(storeName, 'readonly');
-        var store = tx.objectStore(storeName);
-        var req = store.get(key);
-        req.onsuccess = function () {
-          resolve(req.result || null);
-        };
-        req.onerror = function () {
-          resolve(null);
-        };
+        try {
+          var tx = db.transaction(storeName, 'readonly');
+          var store = tx.objectStore(storeName);
+          var req = store.get(key);
+          req.onsuccess = function () {
+            resolve(req.result || null);
+          };
+          req.onerror = function () {
+            resolve(lsGet('idb_' + storeName + '_' + key, null));
+          };
+        } catch (e) {
+          resolve(lsGet('idb_' + storeName + '_' + key, null));
+        }
       });
     });
   }
 
   function idbPut(storeName, record) {
+    var k = record.key || record.id;
+    lsSet('idb_' + storeName + '_' + k, record);
     return openDB().then(function (db) {
-      if (!db) {
-        var k = record.key || record.id;
-        lsSet('idb_' + storeName + '_' + k, record);
-        return true;
-      }
+      if (!db) return true;
       return new Promise(function (resolve) {
-        var tx = db.transaction(storeName, 'readwrite');
-        var store = tx.objectStore(storeName);
-        store.put(record);
-        tx.oncomplete = function () { resolve(true); };
-        tx.onerror = function () { resolve(false); };
+        try {
+          var tx = db.transaction(storeName, 'readwrite');
+          var store = tx.objectStore(storeName);
+          store.put(record);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (e) {
+          resolve(true);
+        }
       });
     });
   }
@@ -159,15 +186,19 @@
     return openDB().then(function (db) {
       if (!db) return [];
       return new Promise(function (resolve) {
-        var tx = db.transaction(storeName, 'readonly');
-        var store = tx.objectStore(storeName);
-        var req = store.getAll();
-        req.onsuccess = function () {
-          resolve(req.result || []);
-        };
-        req.onerror = function () {
+        try {
+          var tx = db.transaction(storeName, 'readonly');
+          var store = tx.objectStore(storeName);
+          var req = store.getAll();
+          req.onsuccess = function () {
+            resolve(req.result || []);
+          };
+          req.onerror = function () {
+            resolve([]);
+          };
+        } catch (e) {
           resolve([]);
-        };
+        }
       });
     });
   }
@@ -176,10 +207,14 @@
     return openDB().then(function (db) {
       if (!db) return true;
       return new Promise(function (resolve) {
-        var tx = db.transaction(storeName, 'readwrite');
-        tx.objectStore(storeName).clear();
-        tx.oncomplete = function () { resolve(true); };
-        tx.onerror = function () { resolve(false); };
+        try {
+          var tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).clear();
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (e) {
+          resolve(false);
+        }
       });
     });
   }

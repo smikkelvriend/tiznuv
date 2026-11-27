@@ -84,11 +84,12 @@
 
   // ==================== 1. INLOGGEN / ACCOUNT ====================
   function initLoginScreen() {
-    var code = 'NUV-' + Math.floor(1000 + Math.random() * 9000);
+    var code = 'NUV-' + Math.floor(100 + Math.random() * 900);
     el('login-device-code').textContent = code;
+    el('login-device-url').textContent = 'nuvio.tv/link';
 
     el('btn-login-verify').onclick = function () {
-      el('login-status-msg').textContent = 'Controleren bij Nuvio-dashboard voor code ' + code + '...';
+      el('login-status-msg').textContent = 'Controleren bij nuvio.tv/link voor code ' + code + '...';
       setTimeout(function () {
         global.NuvioStorage.setAccount({
           mode: 'nuvio',
@@ -99,7 +100,7 @@
         el('login-status-msg').textContent = 'Account gekoppeld! Profielen laden...';
         showToast('Nuvio-account succesvol gekoppeld');
         navigateTo('profiles', false);
-      }, 650);
+      }, 450);
     };
 
     el('btn-login-token').onclick = function () {
@@ -128,6 +129,8 @@
         email: 'Lokaal TV-account',
         token: ''
       });
+      el('login-status-msg').textContent = 'Lokale modus geactiveerd...';
+      showToast('Lokale modus geactiveerd');
       navigateTo('profiles', false);
     };
   }
@@ -856,70 +859,88 @@
   }
 
   // ==================== GLOBALE D-PAD / AFSTANDSBEDIENING ====================
-  function setupGlobalKeyHandler() {
-    document.addEventListener('keydown', function (e) {
-      var cmd = global.NuvioKeys.normalize(e);
-      if (cmd === 'TEXT') return;
+  function handleCommand(cmd, e) {
+    if (cmd === 'TEXT') return;
 
-      // Als speler actief is, geef speler voorrang
-      if (global.NuvioPlayer.isOpen()) {
-        if (global.NuvioPlayer.handleKey(cmd)) {
-          e.preventDefault();
-        }
-        return;
+    // Als speler actief is, geef speler voorrang
+    if (global.NuvioPlayer.isOpen()) {
+      if (global.NuvioPlayer.handleKey(cmd) && e) {
+        e.preventDefault();
       }
+      return;
+    }
 
-      if (modalOpen) {
-        if (cmd === 'BACK') {
-          e.preventDefault();
-          modalOpen = false;
-          el('tv-modal-backdrop').classList.add('is-hidden');
-          return;
-        }
-        if (cmd === 'UP' || cmd === 'DOWN' || cmd === 'LEFT' || cmd === 'RIGHT') {
-          e.preventDefault();
-          global.NuvioDpad.move(cmd);
-          return;
-        }
-        if (cmd === 'ENTER') {
-          var f = global.NuvioDpad.getFocused();
-          if (f && f.id === 'tv-modal-input') {
-            e.preventDefault();
-            el('btn-modal-ok').click();
-          }
-          return;
-        }
-        return;
-      }
-
-      if (cmd === 'EXIT') {
-        global.NuvioKeys.exitApp();
-        return;
-      }
-
+    if (modalOpen) {
       if (cmd === 'BACK') {
-        e.preventDefault();
-        goBack();
+        if (e) e.preventDefault();
+        modalOpen = false;
+        el('tv-modal-backdrop').classList.add('is-hidden');
         return;
       }
-
       if (cmd === 'UP' || cmd === 'DOWN' || cmd === 'LEFT' || cmd === 'RIGHT') {
-        var activeEl = document.activeElement;
-        if (activeEl && activeEl.tagName === 'INPUT' && (cmd === 'LEFT' || cmd === 'RIGHT')) {
-          return; // Laat cursorbeweging binnen tekstvak toe
-        }
-        e.preventDefault();
+        if (e) e.preventDefault();
         global.NuvioDpad.move(cmd);
         return;
       }
-
       if (cmd === 'ENTER') {
-        var focused = global.NuvioDpad.getFocused();
-        if (focused && focused.tagName !== 'INPUT') {
-          e.preventDefault();
+        var f = global.NuvioDpad.getFocused();
+        if (f && f.id === 'tv-modal-input') {
+          if (e) e.preventDefault();
+          el('btn-modal-ok').click();
+        } else if (f) {
+          if (e) e.preventDefault();
           global.NuvioDpad.activateFocused();
         }
+        return;
       }
+      return;
+    }
+
+    if (cmd === 'EXIT') {
+      global.NuvioKeys.exitApp();
+      return;
+    }
+
+    if (cmd === 'BACK') {
+      if (e) e.preventDefault();
+      goBack();
+      return;
+    }
+
+    if (cmd === 'UP' || cmd === 'DOWN' || cmd === 'LEFT' || cmd === 'RIGHT') {
+      var activeEl = document.activeElement;
+      if (activeEl && activeEl.tagName === 'INPUT' && (cmd === 'LEFT' || cmd === 'RIGHT')) {
+        return; // Laat cursorbeweging binnen tekstvak toe
+      }
+      if (e) e.preventDefault();
+      global.NuvioDpad.move(cmd);
+      return;
+    }
+
+    if (cmd === 'ENTER') {
+      var focused = global.NuvioDpad.getFocused();
+      if (focused && focused.tagName !== 'INPUT') {
+        if (e) e.preventDefault();
+        global.NuvioDpad.activateFocused();
+      }
+    }
+  }
+
+  function setupGlobalKeyHandler() {
+    document.addEventListener('keydown', function (e) {
+      var cmd = global.NuvioKeys.normalize(e);
+      handleCommand(cmd, e);
+    });
+
+    // Ontvang virtuele afstandsbediening-commando's vanuit de TV Simulator
+    global.addEventListener('message', function (ev) {
+      if (!ev || !ev.data || ev.data.type !== 'NUVIO_REMOTE_KEY') return;
+      var cmd = global.NuvioKeys.normalize({
+        key: ev.data.key,
+        keyCode: ev.data.keyCode,
+        which: ev.data.keyCode
+      });
+      handleCommand(cmd, null);
     });
   }
 
@@ -934,8 +955,24 @@
     }
   }
 
+  // Proportionele schaling binnen de TV-simulator (?sim=1) zodat touch-doelen exact kloppen
+  function initSimulatorScaling() {
+    if (global.location && global.location.search && global.location.search.indexOf('sim=1') !== -1) {
+      document.body.classList.add('is-simulator');
+      var applyZoom = function () {
+        var ratio = global.innerWidth / 1280;
+        if (ratio > 0) {
+          document.documentElement.style.zoom = String(ratio);
+        }
+      };
+      applyZoom();
+      global.addEventListener('resize', applyZoom);
+    }
+  }
+
   // Startpunt bij laden van de TV-app
   function boot() {
+    initSimulatorScaling();
     global.NuvioKeys.init();
     global.NuvioPlayer.init();
     setupSidebar();
