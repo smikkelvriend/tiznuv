@@ -1,0 +1,38 @@
+{
+  "id": "nuvio-tizenbrew",
+  "name": "Nuvio TV",
+  "version": "1.0.0",
+  "packageType": "app",
+  "entrypoint": "index.html",
+  "icon": "assets/avatar_cinema.jpg",
+  "tizen": {
+    "minVersion": "6.0",
+    "maxVersion": "8.0",
+    "resolution": "1920x1080",
+    "navigation": "dpad",
+    "hardwareVideoApi": "webapis.avplay",
+    "fallbackVideoEngines": ["hls.js", "dash.js", "html5-video"],
+    "registerKeys": [
+      { "name": "MediaPlayPause", "keyCode": 10252 },
+      { "name": "MediaPlay", "keyCode": 415 },
+      { "name": "MediaPause", "keyCode": 19 },
+      { "name": "MediaStop", "keyCode": 413 },
+      { "name": "MediaRewind", "keyCode": 412 },
+      { "name": "MediaFastForward", "keyCode": 417 },
+      { "name": "ColorF0Red", "keyCode": 403 },
+      { "name": "ColorF1Green", "keyCode": 404 },
+      { "name": "ColorF2Yellow", "keyCode": 405 },
+      { "name": "ColorF3Blue", "keyCode": 406 },
+      { "name": "Return", "keyCode": 10009 },
+      { "name": "Exit", "keyCode": 10182 }
+    ]
+  },
+  "drm": {
+    "avplayWidevine": "Ondersteund op Tizen 6/7/8 via webapis.avplay (alleen met geldige TV-licentie-URL)",
+    "emeWidevineWebView": "Beperkt in TizenBrew WebEngine: Widevine L1/EME is vaak uitgeschakeld in niet-ondertekende webapps"
+  },
+  "storage": {
+    "localStorage": "Snelle auth-tokens, actieve profiel-ID en UI-instellingen",
+    "indexedDB": "Cataloguscache, kijklijst, afspeelvoortgang per profiel en synchronisatiewachtrij"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "tizenbrew-nuvio",
+  "version": "1.0.0",
+  "description": "TizenBrew 10ft Smart TV-module voor Nuvio met Stremio-addons, HLS.js/dash.js/AVPlay-speler, gebruikersprofielen en Trakt/Simkl-synchronisatie.",
+  "appName": "Nuvio",
+  "packageType": "app",
+  "appPath": "index.html",
+  "main": "index.html",
+  "author": "Nuvio TizenBrew Community",
+  "license": "GPL-3.0",
+  "keywords": [
+    "tizenbrew",
+    "tizen",
+    "samsung-tv",
+    "nuvio",
+    "stremio",
+    "iptv",
+    "hls",
+    "dash"
+  ],
+  "tizenbrew": {
+    "packageType": "app",
+    "appName": "Nuvio",
+    "appPath": "index.html",
+    "minTizenVersion": "6.0",
+    "supportedTizenVersions": ["6.0", "6.5", "7.0", "8.0"],
+    "keys": [
+      "MediaPlayPause",
+      "MediaPlay",
+      "MediaPause",
+      "MediaStop",
+      "MediaRewind",
+      "MediaFastForward",
+      "ColorF0Red",
+      "ColorF1Green",
+      "ColorF2Yellow",
+      "ColorF3Blue",
+      "Info"
+    ]
+  }
+}

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0, user-scalable=no" />
+  <title>Nuvio TV — TizenBrew</title>
+  <link rel="stylesheet" href="css/tv.css" />
+<script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
+<body>
+  <div id="nuvio-root" class="tv-shell">
+
+    <!-- Linkerzijbalk voor primaire TV-navigatie -->
+    <aside id="tv-sidebar" class="tv-sidebar is-hidden" aria-label="Hoofdnavigatie">
+      <div class="sidebar-brand">
+        <span class="brand-mark">NUVI<span class="brand-accent-dot">O</span></span>
+        <span class="brand-sub" id="sidebar-profile-name">Profiel</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item focusable" data-focus-group="sidebar" data-nav="home">
+          <span class="nav-icon" aria-hidden="true">&#8962;</span>
+          <span class="nav-label">Home</span>
+        </button>
+        <button class="nav-item focusable" data-focus-group="sidebar" data-nav="search">
+          <span class="nav-icon" aria-hidden="true">&#9906;</span>
+          <span class="nav-label">Zoeken</span>
+        </button>
+        <button class="nav-item focusable" data-focus-group="sidebar" data-nav="watchlist">
+          <span class="nav-icon" aria-hidden="true">&#9733;</span>
+          <span class="nav-label">Kijklijst</span>
+        </button>
+        <button class="nav-item focusable" data-focus-group="sidebar" data-nav="addons">
+          <span class="nav-icon" aria-hidden="true">&#9881;</span>
+          <span class="nav-label">Addons</span>
+        </button>
+        <button class="nav-item focusable" data-focus-group="sidebar" data-nav="settings">
+          <span class="nav-icon" aria-hidden="true">&#9776;</span>
+          <span class="nav-label">Instellingen</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-item focusable" data-focus-group="sidebar" data-nav="profiles">
+          <span class="nav-icon" aria-hidden="true">&#9786;</span>
+          <span class="nav-label">Profiel wisselen</span>
+        </button>
+        <button class="nav-item focusable" data-focus-group="sidebar" data-nav="login">
+          <span class="nav-icon" aria-hidden="true">&#8644;</span>
+          <span class="nav-label">Account</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Dynamisch schermgebied -->
+    <main id="tv-viewport" class="tv-viewport" tabindex="-1">
+
+      <!-- 1. INLOGGEN / ACCOUNT KOPPELEN -->
+      <section id="screen-login" class="tv-screen is-active">
+        <div class="ambient-stage-bg">
+          <img class="ambient-stage-img" src="assets/hero_scifi.jpg" alt="" />
+          <div class="ambient-stage-scrim"></div>
+        </div>
+
+        <div class="auth-layout">
+          <div class="auth-hero">
+            <h1 class="auth-brand">NUVI<span class="auth-brand-accent">O</span></h1>
+            <p class="auth-lead">
+              Jouw eigen bioscoop op Samsung Smart TV. Koppel je account voor gesynchroniseerde addons en voortgang, of start direct lokaal.
+            </p>
+            <div class="auth-meta">
+              <span>Tizen 6 / 7 / 8</span>
+              <span aria-hidden="true">&middot;</span>
+              <span>Stremio Addon Protocol</span>
+              <span aria-hidden="true">&middot;</span>
+              <span>AVPlay &amp; HLS / DASH</span>
+            </div>
+          </div>
+
+          <div class="auth-panel">
+            <h2 class="panel-title">Account koppelen</h2>
+            <p class="panel-desc">
+              Voer de koppelcode in via het Nuvio-dashboard, gebruik je persoonlijke token, of kijk direct zonder account.
+            </p>
+
+            <div class="device-code-box">
+              <div class="device-code-label">Koppelcode voor dit TV-scherm</div>
+              <div class="device-code-value" id="login-device-code">NUV-4829</div>
+              <div class="device-code-url" id="login-device-url">https://nuvioapp.tv/link</div>
+            </div>
+
+            <div class="auth-actions">
+              <button id="btn-login-verify" class="btn-primary focusable" data-focus-group="login">
+                Code controleren en koppelen
+              </button>
+              <button id="btn-login-token" class="btn-secondary focusable" data-focus-group="login">
+                Koppelen met Nuvio-token / API-key
+              </button>
+              <button id="btn-login-guest" class="btn-secondary focusable" data-focus-group="login">
+                Doorgaan zonder cloudaccount (lokaal)
+              </button>
+            </div>
+
+            <div id="login-status-msg" class="status-feedback" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PROFIELKEUZE -->
+      <section id="screen-profiles" class="tv-screen">
+        <div class="ambient-stage-bg">
+          <img class="ambient-stage-img" src="assets/poster_alpine.jpg" alt="" />
+          <div class="ambient-stage-scrim"></div>
+        </div>
+
+        <div class="center-screen">
+          <header class="screen-header">
+            <h1 class="screen-title">Wie kijkt er vanavond?</h1>
+            <p class="screen-subtitle">
+              Kies een profiel om persoonlijke kijklijsten, kijkgeschiedenis en ondertitelvoorkeuren te laden.
+            </p>
+          </header>
+
+          <div id="profiles-grid" class="profiles-grid"></div>
+
+          <div class="profiles-toolbar">
+            <button id="btn-add-profile" class="btn-secondary focusable" data-focus-group="profiles-actions">
+              + Nieuw profiel
+            </button>
+            <button id="btn-manage-profiles" class="btn-secondary focusable" data-focus-group="profiles-actions">
+              Profielen beheren
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. HOME (CATALOGI & VERDER KIJKEN) -->
+      <section id="screen-home" class="tv-screen">
+        <div id="home-hero" class="hero-banner">
+          <img id="hero-backdrop" class="hero-backdrop" src="assets/hero_scifi.jpg" alt="Uitgelichte titel" />
+          <div class="hero-scrim"></div>
+          <div class="hero-content">
+            <div class="hero-kicker" id="hero-kicker">Uitgelichte Selectie</div>
+            <h1 class="hero-title" id="hero-title">Tears of Steel</h1>
+            <div class="hero-meta" id="hero-meta">2012 &middot; Sci-Fi / Actie &middot; 12 min &middot; IMDb 7.9</div>
+            <p class="hero-desc" id="hero-desc">
+              In een futuristisch Amsterdam probeert een groep wetenschappers de vernietiging door robots te stoppen via een herinnering aan het verleden.
+            </p>
+            <div class="hero-buttons">
+              <button id="btn-hero-play" class="btn-primary focusable" data-focus-group="home-hero">
+                &#9654; Direct afspelen
+              </button>
+              <button id="btn-hero-details" class="btn-secondary focusable" data-focus-group="home-hero">
+                Details &amp; bronnen
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="home-rows" class="catalog-rows"></div>
+      </section>
+
+      <!-- 4. ZOEKEN (MET D-PAD SCHERMTOETSENBORD) -->
+      <section id="screen-search" class="tv-screen">
+        <div class="search-layout">
+          <div class="search-left">
+            <h1 class="screen-title">Zoeken</h1>
+            <div class="search-input-box">
+              <input id="search-input" class="tv-input focusable" data-focus-group="search-top" type="text" placeholder="Typ een titel, acteur of trefwoord..." autocomplete="off" />
+            </div>
+
+            <div class="filter-bar" role="tablist" aria-label="Type filter">
+              <button class="filter-tab focusable is-selected" data-focus-group="search-filter" data-type="all">Alles</button>
+              <button class="filter-tab focusable" data-focus-group="search-filter" data-type="movie">Films</button>
+              <button class="filter-tab focusable" data-focus-group="search-filter" data-type="series">Series</button>
+            </div>
+
+            <div id="osk-container" class="osk-grid" aria-label="Schermtoetsenbord"></div>
+          </div>
+
+          <div class="search-right">
+            <div class="search-results-header">
+              <h2 class="catalog-row-title" id="search-results-title">Beschikbare titels</h2>
+            </div>
+            <div id="search-results-grid" class="poster-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. KIJKLIIJST -->
+      <section id="screen-watchlist" class="tv-screen">
+        <div class="padded-screen">
+          <header class="screen-header">
+            <h1 class="screen-title">Mijn Kijklijst</h1>
+            <p class="screen-subtitle">Opgeslagen films en series voor dit profiel.</p>
+          </header>
+          <div id="watchlist-grid" class="poster-grid"></div>
+        </div>
+      </section>
+
+      <!-- 6. DETAILPAGINA (FILM / SERIE + AFLEVERINGEN) -->
+      <section id="screen-detail" class="tv-screen">
+        <div class="detail-backdrop-wrap">
+          <img id="detail-backdrop" class="detail-backdrop" src="assets/hero_scifi.jpg" alt="" />
+          <div class="detail-scrim"></div>
+        </div>
+
+        <div class="detail-content">
+          <div class="detail-top-bar">
+            <button id="btn-detail-back" class="btn-secondary focusable" data-focus-group="detail-top">
+              &larr; Terug
+            </button>
+          </div>
+
+          <div class="detail-main">
+            <img id="detail-poster" class="detail-poster" src="assets/poster_nordic.jpg" alt="" />
+            <div class="detail-info">
+              <h1 id="detail-title" class="detail-title">Titel</h1>
+              <div id="detail-meta" class="detail-meta">2025 &middot; Drama &middot; IMDb 8.0</div>
+              <p id="detail-desc" class="detail-desc"></p>
+              <div id="detail-cast" class="detail-cast"></div>
+
+              <div class="detail-actions">
+                <button id="btn-detail-play" class="btn-primary focusable" data-focus-group="detail-actions">
+                  &#9654; Afspelen
+                </button>
+                <button id="btn-detail-streams" class="btn-secondary focusable" data-focus-group="detail-actions">
+                  Stream kiezen
+                </button>
+                <button id="btn-detail-watchlist" class="btn-secondary focusable" data-focus-group="detail-actions">
+                  + Kijklijst
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="detail-series-section" class="detail-series is-hidden">
+            <div class="seasons-bar" id="detail-seasons-bar"></div>
+            <div class="episodes-list" id="detail-episodes-list"></div>
+          </div>
+
+          <div id="detail-streams-section" class="detail-streams-panel is-hidden">
+            <h2 class="catalog-row-title">Beschikbare streams</h2>
+            <div id="detail-streams-list" class="streams-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. ADDON / PLUGIN-BEHEER -->
+      <section id="screen-addons" class="tv-screen">
+        <div class="padded-screen">
+          <header class="screen-header">
+            <h1 class="screen-title">Addon &amp; Plugin-beheer</h1>
+            <p class="screen-subtitle">
+              Voeg Stremio- of Nuvio-addons toe via hun <span class="mono">/manifest.json</span> URL.
+              Alleen legitieme HTTP-, HLS-, DASH- of zelf-geconfigureerde Debrid-bronnen worden ondersteund.
+            </p>
+          </header>
+
+          <div class="addon-add-bar">
+            <input id="addon-url-input" class="tv-input focusable" data-focus-group="addons-add" type="text" placeholder="https://v3-cinemeta.strem.io/manifest.json" />
+            <button id="btn-addon-install" class="btn-primary focusable" data-focus-group="addons-add">
+              Manifest toevoegen
+            </button>
+            <button id="btn-addon-restore" class="btn-secondary focusable" data-focus-group="addons-add">
+              Standaardaddons herstellen
+            </button>
+          </div>
+
+          <div id="addon-status-msg" class="status-feedback" aria-live="polite"></div>
+
+          <div id="addons-list" class="addons-list"></div>
+        </div>
+      </section>
+
+      <!-- 8. INSTELLINGEN -->
+      <section id="screen-settings" class="tv-screen">
+        <div class="padded-screen">
+          <header class="screen-header">
+            <h1 class="screen-title">Instellingen</h1>
+            <p class="screen-subtitle">
+              Spelerconfiguratie, ondertitels, Trakt/Simkl-synchronisatie en lokale TV-opslag.
+            </p>
+          </header>
+
+          <div id="settings-container" class="settings-grid"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 9. VOLLEDIG SCHERM VIDEOSPELER + OSD -->
+    <section id="screen-player" class="player-screen is-hidden" aria-label="Videospeler">
+      <div id="player-stage" class="player-stage">
+        <object id="av-player" type="application/avplayer" class="player-video is-hidden"></object>
+        <video id="html5-player" class="player-video" playsinline crossorigin="anonymous"></video>
+        <div id="custom-subtitle-overlay" class="subtitle-overlay"></div>
+      </div>
+
+      <div id="player-loading" class="player-center-msg is-hidden">
+        <div class="spinner"></div>
+        <div id="player-loading-text">Stream laden...</div>
+      </div>
+
+      <div id="player-error" class="player-error-box is-hidden">
+        <h2 id="player-error-title">Stream kan niet worden afgespeeld</h2>
+        <p id="player-error-msg">Controleer je netwerkverbinding of kies een andere stream.</p>
+        <div class="player-error-actions">
+          <button id="btn-player-retry" class="btn-primary focusable" data-focus-group="player-error">Opnieuw proberen</button>
+          <button id="btn-player-switch-stream" class="btn-secondary focusable" data-focus-group="player-error">Andere stream kiezen</button>
+          <button id="btn-player-exit-err" class="btn-secondary focusable" data-focus-group="player-error">Sluiten</button>
+        </div>
+      </div>
+
+      <div id="player-resume-prompt" class="player-modal is-hidden">
+        <h2 class="modal-title">Verder kijken?</h2>
+        <p id="player-resume-desc" class="modal-desc">Je bent gebleven bij 00:00:00.</p>
+        <div class="modal-actions">
+          <button id="btn-resume-yes" class="btn-primary focusable" data-focus-group="player-resume">Hervatten</button>
+          <button id="btn-resume-start" class="btn-secondary focusable" data-focus-group="player-resume">Opnieuw beginnen</button>
+        </div>
+      </div>
+
+      <div id="player-next-ep-card" class="next-ep-card is-hidden">
+        <div class="next-ep-kicker">Volgende aflevering</div>
+        <div id="next-ep-title" class="next-ep-title">S01E02</div>
+        <div id="next-ep-countdown" class="next-ep-countdown">Start automatisch over 10s</div>
+        <div class="next-ep-actions">
+          <button id="btn-next-ep-now" class="btn-primary focusable" data-focus-group="player-next">Nu afspelen</button>
+          <button id="btn-next-ep-cancel" class="btn-secondary focusable" data-focus-group="player-next">Annuleren</button>
+        </div>
+      </div>
+
+      <div id="player-osd" class="player-osd">
+        <div class="osd-top">
+          <button id="btn-osd-back" class="btn-osd focusable" data-focus-group="player-osd">&larr; Terug</button>
+          <div class="osd-title-wrap">
+            <div id="osd-title" class="osd-title">Titel</div>
+            <div id="osd-subtitle" class="osd-meta">Engine &middot; Resolutie</div>
+          </div>
+        </div>
+
+        <div class="osd-bottom">
+          <div class="osd-timeline-row">
+            <span id="osd-time-current" class="osd-time mono">00:00</span>
+            <button id="btn-osd-timeline" class="osd-timeline focusable" data-focus-group="player-osd" aria-label="Tijdlijn scrubben (Links/Rechts)">
+              <div class="osd-progress-track">
+                <div id="osd-progress-buffer" class="osd-progress-buffer"></div>
+                <div id="osd-progress-fill" class="osd-progress-fill"></div>
+              </div>
+            </button>
+            <span id="osd-time-duration" class="osd-time mono">00:00</span>
+          </div>
+
+          <div class="osd-controls-row">
+            <div class="osd-controls-left">
+              <button id="btn-osd-rw" class="btn-osd focusable" data-focus-group="player-osd">-10s</button>
+              <button id="btn-osd-playpause" class="btn-osd btn-osd-primary focusable" data-focus-group="player-osd">Pauzeren</button>
+              <button id="btn-osd-ff" class="btn-osd focusable" data-focus-group="player-osd">+10s</button>
+              <button id="btn-osd-next" class="btn-osd focusable is-hidden" data-focus-group="player-osd">Volgende aflevering</button>
+            </div>
+            <div class="osd-controls-right">
+              <button id="btn-osd-subtitles" class="btn-osd focusable" data-focus-group="player-osd">Ondertitels</button>
+              <button id="btn-osd-audio" class="btn-osd focusable" data-focus-group="player-osd">Audio</button>
+              <button id="btn-osd-quality" class="btn-osd focusable" data-focus-group="player-osd">Kwaliteit / Stream</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="player-track-drawer" class="player-drawer is-hidden">
+        <h3 id="player-drawer-title" class="drawer-title">Opties</h3>
+        <div id="player-drawer-list" class="drawer-list"></div>
+        <button id="btn-drawer-close" class="btn-secondary focusable" data-focus-group="player-drawer">Sluiten</button>
+      </div>
+    </section>
+
+    <div id="tv-modal-backdrop" class="tv-modal-backdrop is-hidden" role="dialog" aria-modal="true">
+      <div id="tv-modal-box" class="tv-modal-box">
+        <h2 id="tv-modal-title" class="modal-title">Dialoog</h2>
+        <p id="tv-modal-desc" class="modal-desc"></p>
+        <div id="tv-modal-body" class="modal-body"></div>
+        <div id="tv-modal-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <div id="tv-toast" class="tv-toast is-hidden" role="status" aria-live="polite"></div>
+
+  </div>
+
+  <script src="lib/hls.min.js"></script>
+  <script src="lib/dash.all.min.js"></script>
+
+  <script src="js/storage.js"></script>
+  <script src="js/tizen-keys.js"></script>
+  <script src="js/dpad.js"></script>
+  <script src="js/stremio-api.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
